@@ -60,4 +60,4 @@ I build agentic RAG pipelines, AI chatbots and recommendation systems, and I lik
 [![Portfolio](https://img.shields.io/badge/Portfolio-Visit%20Website-2E8B57?style=flat&logo=google-chrome&logoColor=white)](https://SakshamRaj1.github.io/SakshamRaj1/)
 
 
-#### Thanks to Claude Sonnet 5.5 for Postfolio designing
+#### Thanks to Claude Sonnet 5.5 for Portfolio designing
