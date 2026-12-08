@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <script>document.documentElement.classList.add('js')</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact — Saksham Raj</title>
+  <meta name="description" content="Get in touch with Saksham Raj.">
+  <meta name="theme-color" content="#ECE8DB">
+  <link rel="preload" href="fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="progress" aria-hidden="true"></div>
+  <header class="nav">
+    <a class="logo" href="index.html" aria-label="Saksham Raj — home">SR<sup>®</sup></a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html"><i>01</i>Home</a></li>
+        <li><a href="about.html"><i>02</i>About</a></li>
+        <li><a href="projects.html"><i>03</i>Projects</a></li>
+        <li><a href="experience.html"><i>04</i>Experience</a></li>
+        <li><a href="recognition.html"><i>05</i>Recognition</a></li>
+        <li><a href="contact.html" aria-current="page"><i>06</i>Contact</a></li>
+      </ul>
+    </nav>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="sheet">Menu</button>
+  </header>
+  <div class="sheet" id="sheet" aria-label="Menu">
+    <nav aria-label="Mobile"><a class="big" href="index.html"><i>01</i>Home</a><a class="big"
+        href="about.html"><i>02</i>About</a><a class="big" href="projects.html"><i>03</i>Projects</a><a class="big"
+        href="experience.html"><i>04</i>Experience</a><a class="big" href="recognition.html"><i>05</i>Recognition</a><a
+        class="big" href="contact.html" aria-current="page"><i>06</i>Contact</a></nav>
+    <div class="mono">sakshamraj1@gmail.com<br>Delhi, India</div>
+  </div>
+  <main id="main">
+
+    <section class="phead">
+      <div class="kicker"><b>06 / Contact</b> Saksham Raj</div>
+      <h1 class="display" data-split>HAVE A GOOD PROBLEM? <span class="c">LET'S SOLVE IT.</span></h1>
+    </section>
+    <section class="sec">
+      <div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(30px,6vw,100px)"
+        class="cgrid">
+        <form class="cform" id="contactForm">
+          <div class="fld"><label for="f-name">01<sup>*</sup> — Your name</label><input id="f-name" name="name"
+              type="text" autocomplete="name" required></div>
+          <div class="fld"><label for="f-email">02<sup>*</sup> — Your email</label><input id="f-email" name="email"
+              type="email" autocomplete="email" required></div>
+          <div class="fld"><label for="f-subject">03<sup>*</sup> — Subject</label><input id="f-subject" name="subject"
+              type="text" autocomplete="off" required></div>
+          <div class="fld"><label for="f-message">04<sup>*</sup> — The problem</label><textarea id="f-message"
+              name="message" required></textarea></div>
+          <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1"
+                autocomplete="off"></label></div>
+
+          <ul class="reach">
+            <li><span class="mono"><sup>*</sup>Required</span></li>
+          </ul>
+
+          <div style="margin-top:28px"><button class="btn" type="submit" data-magnetic><span>Send it →</span></button>
+          </div>
+          
+          <div class="fstatus" id="formStatus" role="status" aria-live="polite"></div>
+        </form>
+        <ul class="reach">
+          <li><span class="mono">Email</span><a href="mailto:sakshamraj1@gmail.com">sakshamraj1@gmail.com</a></li>
+          <li><span class="mono">LinkedIn</span><a href="https://www.linkedin.com/in/sakshamraj1" target="_blank"
+              rel="noopener">/in/sakshamraj1</a></li>
+          <li><span class="mono">GitHub</span><a href="https://github.com/SakshamRaj1/" target="_blank"
+              rel="noopener">SakshamRaj1</a></li>
+          <li><span class="mono">CV</span><a href="assets/Saksham_Raj_CV.pdf" target="_blank" rel="noopener">Download
+              PDF</a></li>
+          <li><span class="mono">Resume [Nov'26]</span><a href="assets/resumeNov.pdf" target="_blank" rel="noopener">Download
+              PDF</a></li>
+        </ul>
+      </div>
+    </section>
+    <style>
+      @media(max-width:900px) {
+        .cgrid {
+          grid-template-columns: 1fr !important
+        }
+      }
+    </style>
+
+  </main>
+  <footer class="foot">
+    <div class="foot-links"><a href="mailto:sakshamraj1@gmail.com">sakshamraj1@gmail.com</a><a
+        href="https://github.com/SakshamRaj1/" target="_blank" rel="noopener">GitHub</a><a
+        href="https://www.linkedin.com/in/sakshamraj1" target="_blank" rel="noopener">LinkedIn</a><a
+        href="assets/Saksham_Raj_CV.pdf" target="_blank" rel="noopener">CV (PDF)</a></div>
+    <div class="foot-base"><span>© Saksham Raj</span><span>Atma Ram Sanatan Dharma College · University of Delhi</span>
+    </div>
+  </footer>
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+
+</html>
