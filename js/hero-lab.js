@@ -18,7 +18,7 @@
   var canvas = fig.querySelector("canvas"), note = fig.querySelector(".lab-note"), ctx = canvas.getContext("2d");
 
   var nodes = [
-    { id: "me", label: "SR", r: 24, core: true, info: "<b>Saksham Raj</b>  -> the five atoms are my research interest area." },
+    { id: "me", label: "SR", r: 24, core: true, info: "<b>Saksham Raj</b>  – the five atoms are my research interest area." },
     { id: "mh", label: "Multi-hop retrieval", short: "Multi-hop", r: 16, info: "<b>Multi-Hop Retrieval</b>: SawLaw enforces multi-hop reasoning over a legal knowledge graph." },
     { id: "llm", label: "LLMs", r: 16, info: "<b>Language Models</b>: Medivya (Gemini API, RAG) and SawLaw (LangGraph, LiteLLM)." },
     { id: "nlp", label: "NLP", r: 14, info: "<b>NLP</b>: one of my research interest areas." },
