@@ -1,4 +1,4 @@
-/* Hero figure: the five research interests as a small draggable "molecule".
+/* Hero figure: the five research interests as a small 3D "molecule" you can spin. Fits itself beside the headline.
    It measures the free space beside the headline and fits itself there, so it never overlaps the text.
    Desktop only (>= 1100px). Every statement shown comes from the CV. */
 (function () {
@@ -11,23 +11,23 @@
   var fig = doc.createElement("figure");
   fig.className = "lab"; fig.hidden = true;
   fig.innerHTML =
-    '<figcaption class="lab-cap mono"><span>Fig. 00 · Research interests</span><span>drag the atoms</span></figcaption>' +
+    '<figcaption class="lab-cap mono"><span>Fig. 00 · Research interests</span><span>drag to rotate</span></figcaption>' +
     '<canvas role="img" aria-label="Interactive diagram: my five research interests (multi-hop retrieval, language models, NLP, cheminformatics, cybersecurity) drawn as atoms around my initials."></canvas>' +
     '<p class="lab-note">Hover an atom to see where it shows up in my work.</p>';
   hero.appendChild(fig);
   var canvas = fig.querySelector("canvas"), note = fig.querySelector(".lab-note"), ctx = canvas.getContext("2d");
 
   var nodes = [
-    { id: "me", label: "SR", r: 24, core: true, info: "<b>Saksham Raj</b>  – these atoms are my research interest area." },
-    { id: "mh", label: "Multi-hop retrieval", short: "Multi-hop", r: 16, info: "<b>Multi-Hop Retrieval</b>: SawLaw enforces multi-hop reasoning over a legal knowledge graph." },
-    { id: "llm", label: "LLMs", r: 16, info: "<b>Language Models</b>: Medivya (Gemini API, RAG) and SawLaw (LangGraph, LiteLLM)." },
-    { id: "nlp", label: "NLP", r: 14, info: "<b>NLP</b>: one of my research interest areas." },
-    { id: "chem", label: "Cheminformatics", r: 16, info: "<b>Cheminformatics</b>: research internship at DES Pune University, where I built ChemSmileAI." },
-    { id: "cyber", label: "Cybersecurity", r: 15, info: "<b>Cybersecurity</b>: Coursera course (University of Maryland) and a shortlisting for APCSIP-2026." }
+    { id: "me", label: "SR", r: 24, p: [0, 0, 0], core: true, info: "<b>Saksham Raj</b> — the five atoms are the research interest areas listed in my CV." },
+    { id: "mh", label: "Multi-hop retrieval", short: "Multi-hop", r: 16, p: [-0.9, -0.6, 0.5], info: "<b>Multi-Hop Retrieval</b> — SawLaw enforces multi-hop reasoning over a legal knowledge graph." },
+    { id: "llm", label: "LLMs", r: 16, p: [0.9, -0.5, -0.4], info: "<b>Language Models</b> — Medivya (Gemini API, RAG) and SawLaw (LangGraph, LiteLLM)." },
+    { id: "nlp", label: "NLP", r: 14, p: [0.95, 0.5, 0.45], info: "<b>NLP</b> — one of my listed research interest areas." },
+    { id: "chem", label: "Cheminformatics", r: 16, p: [-0.2, 0.95, -0.7], info: "<b>Cheminformatics</b> — research internship at DES Pune University, where I built ChemSmileAI." },
+    { id: "cyber", label: "Cybersecurity", r: 15, p: [-0.95, 0.4, -0.5], info: "<b>Cybersecurity</b> — Coursera course (University of Maryland) and a shortlisting for APCSIP-2026." }
   ];
   var edges = [["me", "mh"], ["me", "llm"], ["me", "nlp"], ["me", "chem"], ["me", "cyber"], ["mh", "llm"], ["llm", "nlp"]];
   var byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
-  fig.__nodes = nodes; // handy for debugging
+  fig.__nodes = nodes;
 
   var css = getComputedStyle(doc.documentElement);
   var C = {
@@ -37,89 +37,81 @@
     card: "#F4F1E4", paper: css.getPropertyValue("--paper").trim() || "#ECE8DB"
   };
 
-  var W = 0, H = 0, dpr = 1, ready = false, hover = null, drag = null;
+  /* ---- real 3D: rotate the atoms in space, perspective-project, depth-sort ---- */
+  var W = 0, H = 0, dpr = 1, ready = false, hover = null;
+  var yaw = -0.5, pitch = 0.32, vyaw = 0, vpitch = 0, drag = null, F = 4.6;
 
   function sizeCanvas() {
     var r = canvas.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
-    var nw = r.width, nh = r.height;
+    W = r.width; H = r.height;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(nw * dpr); canvas.height = Math.round(nh * dpr);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (!ready) {
-      W = nw; H = nh;
-      nodes.forEach(function (n, i) {
-        var a = ((i - 1) / (nodes.length - 1)) * Math.PI * 2 - Math.PI / 2;
-        n.x = n.core ? W / 2 : W / 2 + Math.cos(a) * W * 0.3;
-        n.y = n.core ? H / 2 : H / 2 + Math.sin(a) * H * 0.28;
-        n.vx = n.vy = 0;
-      });
-      ready = true;
-      if (reduce) settle();
-    } else {
-      var sx = nw / W, sy = nh / H;
-      nodes.forEach(function (n) { n.x *= sx; n.y *= sy; });
-      W = nw; H = nh;
-      if (reduce) draw(0);
-    }
+    ready = true; draw(0);
   }
 
-  function physics(t) {
-    var L = Math.min(W, H) * 0.3, i, j, a, b, dx, dy, d, f;
-    edges.forEach(function (e) {
-      a = byId[e[0]]; b = byId[e[1]];
-      dx = b.x - a.x; dy = b.y - a.y; d = Math.hypot(dx, dy) || 1;
-      f = (d - L) * 0.012;
-      a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+  function project() {
+    var S = Math.min(W * 0.3, H * 0.28), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    nodes.forEach(function (n) {
+      var x = n.p[0], y = n.p[1], z = n.p[2];
+      var x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+      var y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+      var k = F / (F - z2);
+      n.z = z2; n.k = k; n.x = W / 2 + x1 * S * k; n.y = H / 2 + y2 * S * k; n.rr = n.r * k * 0.82;
     });
-    for (i = 0; i < nodes.length; i++) for (j = i + 1; j < nodes.length; j++) {
-      a = nodes[i]; b = nodes[j];
-      dx = b.x - a.x; dy = b.y - a.y; var d2 = dx * dx + dy * dy + 1; d = Math.sqrt(d2);
-      f = 2200 / d2;
-      a.vx -= dx / d * f; a.vy -= dy / d * f; b.vx += dx / d * f; b.vy += dy / d * f;
-    }
-    nodes.forEach(function (n, k) {
-      if (n === drag) { n.vx = n.vy = 0; return; }
-      n.vx += (W / 2 - n.x) * 0.0016; n.vy += (H / 2 - n.y) * 0.0016;
-      if (!reduce && t) { n.vx += Math.sin(t / 1300 + k * 1.9) * 0.018; n.vy += Math.cos(t / 1700 + k * 2.3) * 0.018; }
-      n.vx *= 0.9; n.vy *= 0.9; n.x += n.vx; n.y += n.vy;
-      var m = n.r + 8;
-      n.x = Math.max(m, Math.min(W - m, n.x));
-      n.y = Math.max(n.r + 24, Math.min(H - n.r - 26, n.y));
-    });
+  }
+
+  function step(t) {
+    if (drag) return;
+    yaw += vyaw; pitch += vpitch; vyaw *= 0.94; vpitch *= 0.94;
+    if (!reduce) { yaw += 0.0035; pitch += (0.32 + Math.sin(t / 2400) * 0.12 - pitch) * 0.02; }
+    pitch = Math.max(-1.1, Math.min(1.1, pitch));
   }
 
   function draw(t) {
+    if (!ready) return;
+    project();
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = "round";
+    // ground ring that turns with the scene, gives the depth cue
+    ctx.save(); ctx.translate(W / 2, H / 2 + Math.min(W, H) * 0.2); ctx.scale(1, Math.max(0.12, Math.sin(Math.abs(pitch)) * 0.9 + 0.1));
+    ctx.beginPath(); ctx.arc(0, 0, Math.min(W, H) * 0.36, 0, 7); ctx.setLineDash([2, 7]); ctx.lineWidth = 1.4; ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.restore();
+    ctx.setLineDash([]);
+    var zs = nodes.slice().sort(function (a, b) { return a.z - b.z; });
     edges.forEach(function (e) {
       var a = byId[e[0]], b = byId[e[1]], hot = hover && (hover === a || hover === b);
       var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d * 2.4, ny = dx / d * 2.4;
+      ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.min(1, ((a.z + b.z) / 2 + 1) / 2));
       ctx.strokeStyle = hot ? C.cobalt : C.ink; ctx.lineWidth = hot ? 2.2 : 1.6;
       var dbl = e[0] !== "me";
       for (var k = dbl ? -1 : 0; k <= (dbl ? 1 : 0); k += 2) {
         ctx.beginPath(); ctx.moveTo(a.x + nx * k, a.y + ny * k); ctx.lineTo(b.x + nx * k, b.y + ny * k); ctx.stroke();
       }
     });
-    nodes.forEach(function (n, i) {
-      var on = hover === n, pulse = reduce ? 0 : Math.sin(t / 700 + i) * 1;
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + pulse + (on ? 3 : 0), 0, 7);
+    zs.forEach(function (n) {
+      var on = hover === n, depth = Math.max(0, Math.min(1, (n.z + 1) / 2));
+      var rad = n.rr + (on ? 3 : 0);
+      ctx.globalAlpha = 0.5 + 0.5 * depth;
+      ctx.beginPath(); ctx.ellipse(n.x + rad * 0.15, n.y + rad * 1.35, rad * 0.9, rad * 0.22, 0, 0, 7); ctx.fillStyle = "rgba(16,16,16,.18)"; ctx.fill(); // soft shadow
+      ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, 7);
       ctx.fillStyle = n.core ? C.ink : (on ? C.lime : C.card); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = on ? C.cobalt : C.ink; ctx.stroke();
-      ctx.font = "500 11px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
+      if (!n.core) { ctx.beginPath(); ctx.arc(n.x - rad * 0.32, n.y - rad * 0.34, rad * 0.22, 0, 7); ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fill(); } // highlight
+      var fs = Math.round(10 + 2 * n.k);
+      ctx.font = "500 " + fs + "px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
       if (n.core) { ctx.textBaseline = "middle"; ctx.fillStyle = C.paper; ctx.fillText(n.label, n.x, n.y + 1); return; }
       var txt = (W < 440 && n.short ? n.short : n.label).toUpperCase(), tw = ctx.measureText(txt).width;
-      var x = Math.min(W - tw / 2 - 6, Math.max(tw / 2 + 6, n.x));
-      ctx.textBaseline = "alphabetic"; ctx.fillStyle = on ? C.cobalt : C.ink;
-      ctx.fillText(txt, x, n.y < H / 2 ? n.y - n.r - 9 : n.y + n.r + 17);
+      var x = Math.min(W - tw / 2 - 6, Math.max(tw / 2 + 6, n.x)), ly = n.y < H / 2 ? n.y - rad - 9 : n.y + rad + 17;
+      ly = Math.max(14, Math.min(H - 8, ly));
+      ctx.textBaseline = "alphabetic"; ctx.fillStyle = on ? C.cobalt : C.ink; ctx.fillText(txt, x, ly);
     });
+    ctx.globalAlpha = 1;
   }
 
-  function settle() { for (var k = 0; k < 260; k++) physics(0); draw(0); }
-
   var raf = 0, vis = true;
-  function loop(t) { raf = 0; if (!vis || fig.hidden) return; physics(t); draw(t); raf = requestAnimationFrame(loop); }
-  function start() { if (reduce) { if (ready) draw(0); return; } if (!raf && vis && !fig.hidden) raf = requestAnimationFrame(loop); }
+  function loop(t) { raf = 0; if (!vis || fig.hidden) return; step(t); draw(t); raf = requestAnimationFrame(loop); }
+  function start() { if (reduce) { draw(0); return; } if (!raf && vis && !fig.hidden) raf = requestAnimationFrame(loop); }
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis) start(); }).observe(fig);
   }
@@ -168,22 +160,25 @@
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(queue);
   queue();
 
-  /* ---- pointer ---- */
+  /* ---- pointer: drag anywhere to rotate, hover an atom for its note ---- */
   function pos(ev) { var r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
   function pick(p) {
-    for (var i = nodes.length - 1; i >= 0; i--) if (Math.hypot(p.x - nodes[i].x, p.y - nodes[i].y) <= nodes[i].r + 9) return nodes[i];
-    return null;
+    var best = null;
+    nodes.forEach(function (n) { if (Math.hypot(p.x - n.x, p.y - n.y) <= n.rr + 9 && (!best || n.z > best.z)) best = n; });
+    return best;
   }
   function show(n) { hover = n; if (n) note.innerHTML = n.info; if (reduce) draw(0); }
   canvas.addEventListener("pointermove", function (ev) {
     var p = pos(ev);
-    if (drag) { drag.x = p.x; drag.y = p.y; if (reduce) draw(0); return; }
+    if (drag) {
+      var dx = p.x - drag.x, dy = p.y - drag.y; drag.x = p.x; drag.y = p.y;
+      yaw += dx * 0.011; pitch = Math.max(-1.1, Math.min(1.1, pitch + dy * 0.008));
+      vyaw = dx * 0.0012; vpitch = dy * 0.0008; if (reduce) draw(0); return;
+    }
     var n = pick(p); if (n !== hover) show(n);
   });
-  canvas.addEventListener("pointerdown", function (ev) {
-    var n = pick(pos(ev)); if (n) { drag = n; show(n); canvas.setPointerCapture(ev.pointerId); }
-  });
-  function up(ev) { drag = null; try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {} }
+  canvas.addEventListener("pointerdown", function (ev) { drag = pos(ev); canvas.setPointerCapture(ev.pointerId); canvas.style.cursor = "grabbing"; });
+  function up(ev) { drag = null; canvas.style.cursor = ""; try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {} }
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("pointerleave", function () { if (!drag) { hover = null; if (reduce) draw(0); } });
